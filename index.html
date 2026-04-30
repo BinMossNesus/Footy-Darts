@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Footy Darts"/>
+  <meta name="theme-color" content="#1A1A1A"/>
+  <title>Footy Darts</title>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="apple-touch-icon" href="icons/icon-192.png"/>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+    html,body{height:100%;width:100%;overflow:hidden;background:#F8F8F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}
+    #app{height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;background:#F8F8F6;position:relative;overflow:hidden;}
+
+    .screen{display:none;flex-direction:column;flex:1;min-height:0;}
+    .screen.active{display:flex;}
+
+    /* Safe area padding for notched phones */
+    .sbar{padding:env(safe-area-inset-top, 12px) 18px 4px;display:flex;justify-content:space-between;background:#F8F8F6;flex-shrink:0;}
+    .end-fixed{flex-shrink:0;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 14px);border-top:1px solid #E0E0DC;background:#F8F8F6;display:flex;flex-direction:column;gap:7px;}
+    .stats-bottom{flex-shrink:0;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 14px);border-top:1px solid #E0E0DC;background:#F8F8F6;}
+    .bottom-stack{flex-shrink:0;border-top:1px solid #E0E0DC;}
+
+    .stime{font-size:12px;font-weight:600;color:#1A1A1A;}
+    .sicons{font-size:10px;color:#999;}
+    .anav{display:flex;align-items:center;justify-content:space-between;padding:8px 14px 9px;background:#F8F8F6;border-bottom:1px solid #E0E0DC;flex-shrink:0;}
+    .alogo{font-size:13px;font-weight:600;color:#1A1A1A;letter-spacing:-.3px;}
+    .nav-r{display:flex;gap:6px;align-items:center;}
+
+    .scrollbody{flex:1;overflow-y:auto;padding:12px 12px 0;background:#F8F8F6;-webkit-overflow-scrolling:touch;min-height:0;}
+
+    .sl{font-size:10px;font-weight:600;color:#AAA;letter-spacing:.06em;text-transform:uppercase;margin:12px 0 6px;}
+    .sl:first-child{margin-top:0;}
+
+    .player-list{border:1px solid #E8E8E4;border-radius:12px;overflow:hidden;margin-bottom:8px;}
+    .pl-row{display:flex;align-items:center;gap:10px;padding:13px 12px;border-bottom:1px solid #F0F0EC;cursor:pointer;user-select:none;}
+    .pl-row:last-child{border-bottom:none;}
+    .pl-row.sel{background:#F0F7EE;}
+    .pl-name{flex:1;font-size:14px;color:#1A1A1A;}
+    .pl-ord{font-size:10px;font-weight:600;color:#3A7A3A;min-width:16px;text-align:center;}
+    .pl-check{width:22px;height:22px;border-radius:50%;border:1.5px solid #D8D8D4;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+    .pl-check.on{background:#1A1A1A;border-color:#1A1A1A;}
+
+    .add-row{display:flex;align-items:center;gap:10px;padding:13px 12px;cursor:pointer;border:1px dashed #DDDDD8;border-radius:12px;margin-bottom:14px;}
+    .add-icon{width:30px;height:30px;border-radius:50%;border:1.5px dashed #CCCCCA;display:flex;align-items:center;justify-content:center;font-size:20px;color:#CCCCCA;flex-shrink:0;line-height:1;}
+    .add-label{font-size:14px;color:#AAAAAA;}
+
+    .toggle-row{display:flex;border:1px solid #E0E0DC;border-radius:8px;overflow:hidden;margin-bottom:14px;}
+    .tog{flex:1;text-align:center;padding:8px 4px;font-size:12px;font-weight:500;color:#AAA;cursor:pointer;background:#fff;}
+    .tog.on{background:#1A1A1A;color:#F8F8F6;}
+
+    .start-bar{padding:15px 16px;background:#1A1A1A;display:flex;align-items:center;justify-content:space-between;cursor:pointer;}
+    .start-bar.off{background:#DDDDD8;cursor:default;}
+    .start-label{font-size:15px;font-weight:600;color:#F5F5F5;}
+    .start-label.off{color:#AAA;}
+    .start-sub{font-size:11px;color:#888;margin-top:2px;}
+    .start-sub.off{color:#BBBBBA;}
+
+    .stats-bar{padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 14px);background:#F8F8F6;display:flex;align-items:center;gap:8px;cursor:pointer;}
+    .stats-icon{width:24px;height:24px;border-radius:6px;background:#EDEDEA;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;color:#888;}
+    .stats-label{font-size:13px;font-weight:500;color:#1A1A1A;}
+    .stats-arr{margin-left:auto;font-size:18px;color:#CCCCCA;}
+
+    .qbar{display:flex;padding:8px 10px;gap:5px;background:#F8F8F6;border-bottom:1px solid #E0E0DC;flex-shrink:0;}
+    .qpip{flex:1;text-align:center;padding:5px 2px;border-radius:8px;border:1px solid #E0E0DC;color:#AAA;background:#EDEDEA;line-height:1.4;}
+    .qpip .qn{font-size:11px;display:block;font-weight:600;}
+    .qpip .qs{font-size:9px;display:block;opacity:.75;}
+    .qpip.done{background:#DFF0DC;color:#3D7A40;border-color:#B8D8B8;}
+    .qpip.cur{background:#1A1A1A;color:#F8F8F6;border-color:#1A1A1A;}
+
+    .player-hd{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:12px;background:#1A1A1A;margin-bottom:10px;}
+    .phav{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;}
+    .phname{font-size:14px;font-weight:600;color:#F5F5F5;}
+    .phsub{font-size:10px;color:#888;margin-top:1px;}
+    .phbadge{margin-left:auto;font-size:10px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.1);color:#CCC;white-space:nowrap;}
+
+    .dart-slots{display:flex;gap:6px;margin-bottom:10px;}
+    .ds{flex:1;border:1px solid #E0E0DC;border-radius:10px;padding:8px 4px;text-align:center;background:#fff;}
+    .ds.goal{background:#E0F0DC;border-color:#B0D4AC;}
+    .ds.behind{background:#EBF5E8;border-color:#C0DDB8;}
+    .ds.miss{background:#EDEDEA;border-color:#DDDDD8;}
+    .ds.active{border:1.5px solid #1A1A1A;background:#fff;}
+    .ds.empty{border:1px dashed #DDDDD8;background:transparent;}
+    .dsn{font-size:9px;color:#AAA;margin-bottom:2px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;}
+    .dsr{font-size:12px;font-weight:600;color:#1A1A1A;}
+    .dsp{font-size:10px;margin-top:1px;color:#888;}
+
+    .board-wrap{display:flex;justify-content:center;margin-bottom:10px;}
+
+    .quick-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:7px;}
+    .qbtn{padding:12px 6px;border-radius:10px;text-align:center;border:1px solid #E0E0DC;cursor:pointer;background:#fff;}
+    .qbtn.goal-btn{background:#E0F0DC;border-color:#B0D4AC;}
+    .qbtn.behind-btn{background:#EBF5E8;border-color:#C0DDB8;}
+    .qbtn.miss-btn{background:#EDEDEA;border-color:#DDDDD8;}
+    .qbtn.sel{outline:2px solid #1A1A1A;outline-offset:1px;}
+    .qbl{font-size:13px;font-weight:600;}
+    .qbl.g{color:#2D6630;}.qbl.b{color:#4A8050;}.qbl.m{color:#888;}
+    .qbs{font-size:9px;margin-top:2px;color:#999;}
+
+    .ring-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px;}
+    .rb{padding:11px 4px;border-radius:10px;text-align:center;border:1px solid #E0E0DC;cursor:pointer;background:#fff;}
+    .rb.dis{opacity:.28;pointer-events:none;}
+    .rb.sel{border-color:#1A1A1A;background:#1A1A1A;}
+    .rbx{font-size:15px;font-weight:700;color:#1A1A1A;}
+    .rbx.sel{color:#F5F5F5;}
+    .rbn{font-size:9px;margin-top:2px;color:#AAA;font-weight:500;}
+    .rbn.sel{color:#999;}
+
+    .pts-prev{background:#EDEDEA;border-radius:8px;padding:8px 11px;margin-bottom:8px;font-size:12px;color:#555;line-height:1.4;min-height:36px;}
+    .pts-prev b{color:#1A1A1A;}
+
+    .sb-table{border:1px solid #E8E8E4;border-radius:12px;overflow:hidden;margin-bottom:10px;}
+    .sb-row{display:grid;padding:7px 10px;border-bottom:1px solid #F0F0EC;font-size:11px;gap:3px;align-items:center;}
+    .sb-row:last-child{border-bottom:none;}
+    .sb-row.hd{background:#F5F5F2;font-size:10px;color:#AAA;font-weight:600;}
+    .sb-row.cur{background:#F0F7EE;}
+    .sbc{text-align:center;font-weight:600;color:#1A1A1A;}
+    .sbdim{text-align:center;color:#CCC;font-weight:400;}
+
+    .winner-banner{background:#1A1A1A;border-radius:14px;padding:16px 14px;margin-bottom:10px;text-align:center;}
+    .wb-lbl{font-size:10px;color:#666;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px;}
+    .wb-name{font-size:22px;font-weight:600;color:#F5F5F5;letter-spacing:-.4px;}
+    .wb-score{font-size:12px;color:#666;margin-top:4px;}
+
+    .podium{display:flex;flex-direction:column;gap:5px;margin-bottom:10px;}
+    .pod{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;background:#fff;border:1px solid #E8E8E4;}
+    .pod.p1{background:#EDF5EA;border-color:#C0D8B8;}
+    .pod-rank{font-size:12px;font-weight:600;color:#AAA;width:16px;text-align:center;flex-shrink:0;}
+    .pod-rank.r1{color:#3A7A3A;}
+    .pod-name{flex:1;font-size:13px;color:#1A1A1A;font-weight:500;}
+    .pod-pts{font-size:13px;font-weight:600;color:#1A1A1A;}
+    .pod-pts.r1{color:#3A7A3A;}
+
+    .qs-table{border:1px solid #E8E8E4;border-radius:12px;overflow:hidden;margin-bottom:10px;}
+    .qs-row{display:grid;padding:7px 10px;border-bottom:1px solid #F0F0EC;font-size:11px;gap:3px;align-items:center;}
+    .qs-row:last-child{border-bottom:none;}
+    .qs-row.hd{background:#F5F5F2;font-size:9px;color:#AAA;font-weight:600;}
+    .qsc{text-align:center;font-weight:600;color:#1A1A1A;}
+    .qsw{text-align:center;font-weight:600;color:#3A7A3A;}
+
+    .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;}
+    .stat-card{background:#fff;border:1px solid #E8E8E4;border-radius:12px;padding:11px 12px;}
+    .sc-lbl{font-size:10px;color:#AAA;font-weight:500;margin-bottom:4px;}
+    .sc-val{font-size:22px;font-weight:600;color:#1A1A1A;letter-spacing:-.5px;line-height:1;}
+    .sc-val.g{color:#3A7A3A;}
+    .sc-sub{font-size:10px;color:#AAA;margin-top:4px;}
+    .best-card{background:#1A1A1A;border-radius:12px;padding:11px 12px;margin-bottom:8px;}
+    .bc-lbl{font-size:10px;color:#666;font-weight:500;margin-bottom:3px;}
+    .bc-val{font-size:22px;font-weight:600;color:#F5F5F5;letter-spacing:-.5px;}
+    .bc-sub{font-size:10px;color:#666;margin-top:3px;}
+
+    .bar-wrap{margin-bottom:9px;}
+    .bar-wrap:last-child{margin-bottom:0;}
+    .bar-lbl{display:flex;justify-content:space-between;margin-bottom:4px;}
+    .bar-lbl span:first-child{font-size:12px;color:#555;}
+    .bar-lbl span:last-child{font-size:12px;font-weight:600;color:#1A1A1A;}
+    .bar-track{height:7px;background:#EBEBEA;border-radius:99px;overflow:hidden;}
+    .bar-fill{height:100%;border-radius:99px;}
+
+    .player-chips{display:flex;gap:10px;padding-bottom:2px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px;}
+    .player-chips::-webkit-scrollbar{display:none;}
+    .pchip{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;flex-shrink:0;}
+    .pchip-av{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:2px solid transparent;}
+    .pchip-av.on{border-color:#1A1A1A;}
+    .pchip-name{font-size:9px;font-weight:500;color:#AAA;}
+    .pchip-name.on{color:#1A1A1A;}
+
+    .qb-section{border:1px solid #E8E8E4;border-radius:12px;overflow:hidden;margin-bottom:8px;}
+    .qb-row{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));padding:8px 10px;border-bottom:1px solid #F0F0EC;font-size:12px;gap:3px;align-items:center;}
+    .qb-row:last-child{border-bottom:none;}
+    .qb-row.hd{background:#F5F5F2;font-size:10px;color:#AAA;font-weight:600;}
+    .qbc{text-align:center;font-weight:600;color:#1A1A1A;}
+    .qbsub{font-size:9px;color:#AAA;font-weight:400;}
+
+    .modal-bg{position:absolute;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:flex-end;z-index:20;}
+    .modal-sheet{background:#F8F8F6;border-radius:20px 20px 0 0;width:100%;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 16px);}
+    .modal-handle{width:36px;height:4px;background:#DDDDD8;border-radius:99px;margin:10px auto 14px;}
+    .modal-title{font-size:16px;font-weight:600;color:#1A1A1A;padding:0 16px 10px;border-bottom:1px solid #E8E8E4;}
+    .modal-body{padding:12px 16px 0;}
+    .rq{margin-bottom:14px;}
+    .rq-lbl{font-size:10px;font-weight:600;color:#AAA;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px;}
+    .rq-row{display:flex;align-items:baseline;gap:6px;margin-bottom:4px;font-size:13px;}
+    .rq-seg{font-weight:600;color:#1A1A1A;min-width:90px;}
+    .rq-g{color:#3A7A3A;font-weight:600;}
+    .rq-b{color:#6AAA60;}
+    .rules-footer{margin-top:10px;padding:10px 12px;background:#EDEDEA;border-radius:8px;font-size:12px;color:#555;line-height:1.7;}
+    .hidden{display:none;}
+
+    /* Add player modal */
+    .add-modal-body{padding:16px;}
+    .add-modal-body input{width:100%;padding:12px 14px;border:1px solid #E0E0DC;border-radius:10px;font-size:15px;color:#1A1A1A;background:#fff;outline:none;-webkit-appearance:none;}
+    .add-modal-body input:focus{border-color:#1A1A1A;}
+
+    /* Toast notification */
+    .toast{position:absolute;bottom:100px;left:50%;transform:translateX(-50%);background:#1A1A1A;color:#fff;padding:8px 16px;border-radius:99px;font-size:12px;font-weight:500;opacity:0;transition:opacity 0.3s;pointer-events:none;white-space:nowrap;z-index:30;}
+    .toast.show{opacity:1;}
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- SETUP SCREEN -->
+  <div class="screen active" id="scr-setup">
+    <div class="sbar"><span class="stime" id="clock">9:41</span><span class="sicons">●●●</span></div>
+    <div class="anav">
+      <span class="alogo">Footy Darts</span>
+      <span id="rules-btn" style="font-size:12px;padding:6px 14px;border-radius:99px;border:1px solid #DDDDD8;color:#1A1A1A;background:#EDEDEA;cursor:pointer;font-weight:500;display:inline-block;">Rules</span>
+    </div>
+    <div class="scrollbody">
+      <div class="sl" style="margin-top:0;">Select players</div>
+      <div class="player-list" id="setup-list"></div>
+      <div class="add-row" id="add-player-btn">
+        <div class="add-icon">+</div>
+        <span class="add-label">Add new player</span>
+      </div>
+      <div class="sl">Throw order</div>
+      <div class="toggle-row">
+        <div class="tog on" id="tog-fixed">Fixed (drag to set)</div>
+        <div class="tog" id="tog-random">Random</div>
+      </div>
+    </div>
+    <div class="bottom-stack">
+      <div class="start-bar off" id="start-bar">
+        <div>
+          <div class="start-label off" id="start-label">Start game</div>
+          <div class="start-sub off" id="start-sub">Select at least 1 player</div>
+        </div>
+        <div style="font-size:22px;color:#BBBBBA;" id="start-arr">→</div>
+      </div>
+      <div class="stats-bar" id="goto-stats">
+        <div class="stats-icon">◎</div>
+        <span class="stats-label">View stats</span>
+        <span class="stats-arr">›</span>
+      </div>
+    </div>
+    <!-- Rules modal -->
+    <div class="modal-bg hidden" id="rules-modal">
+      <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-title">Game rules</div>
+        <div class="modal-body">
+          <div class="rq"><div class="rq-lbl">Q1 — Segment 20</div><div class="rq-row"><span class="rq-seg">Goal (seg 20)</span><span class="rq-g">6 pts</span></div><div class="rq-row"><span class="rq-seg">Behind (5, 1)</span><span class="rq-b">1 pt each</span></div></div>
+          <div class="rq"><div class="rq-lbl">Q2 — Segment 6</div><div class="rq-row"><span class="rq-seg">Goal (seg 6)</span><span class="rq-g">6 pts</span></div><div class="rq-row"><span class="rq-seg">Behind (13, 10)</span><span class="rq-b">1 pt each</span></div></div>
+          <div class="rq"><div class="rq-lbl">Q3 — Segment 3</div><div class="rq-row"><span class="rq-seg">Goal (seg 3)</span><span class="rq-g">6 pts</span></div><div class="rq-row"><span class="rq-seg">Behind (19, 17)</span><span class="rq-b">1 pt each</span></div></div>
+          <div class="rq" style="margin-bottom:0;"><div class="rq-lbl">Q4 — Segment 11</div><div class="rq-row"><span class="rq-seg">Goal (seg 11)</span><span class="rq-g">6 pts</span></div><div class="rq-row"><span class="rq-seg">Behind (8, 14)</span><span class="rq-b">1 pt each</span></div></div>
+          <div class="rules-footer">Each player throws 3 darts per quarter.<br>Double ring = ×2 pts &nbsp;·&nbsp; Triple ring = ×3 pts<br>Most total points after Q4 wins.</div>
+        </div>
+        <div id="rules-close" style="display:block;width:calc(100% - 32px);margin:14px 16px 0;padding:13px;border-radius:12px;background:#1A1A1A;color:#F5F5F5;font-size:14px;font-weight:600;cursor:pointer;text-align:center;">Got it</div>
+      </div>
+    </div>
+    <!-- Add player modal -->
+    <div class="modal-bg hidden" id="add-modal">
+      <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-title">Add player</div>
+        <div class="add-modal-body">
+          <input id="new-player-input" type="text" placeholder="Player name" maxlength="20" autocomplete="off"/>
+        </div>
+        <div style="display:flex;gap:8px;padding:10px 16px 0;">
+          <div id="add-cancel" style="flex:1;padding:13px;border-radius:12px;background:#EDEDEA;color:#1A1A1A;font-size:14px;font-weight:600;cursor:pointer;text-align:center;border:1px solid #DDDDD8;">Cancel</div>
+          <div id="add-confirm" style="flex:2;padding:13px;border-radius:12px;background:#1A1A1A;color:#F5F5F5;font-size:14px;font-weight:600;cursor:pointer;text-align:center;">Add player</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN GAME SCREEN -->
+  <div class="screen" id="scr-game">
+    <div class="sbar"><span class="stime" id="clock2">9:53</span><span class="sicons">●●●</span></div>
+    <div class="anav">
+      <span class="alogo">Footy Darts</span>
+      <div class="nav-r">
+        <span id="undo-btn" style="font-size:12px;padding:6px 14px;border-radius:99px;border:1px solid #DDDDD8;color:#1A1A1A;background:#EDEDEA;cursor:pointer;font-weight:500;display:inline-block;">← Undo</span>
+        <span id="endgame-btn" style="font-size:12px;padding:6px 14px;border-radius:99px;border:1px solid #DDDDD8;color:#1A1A1A;background:#EDEDEA;cursor:pointer;font-weight:500;display:inline-block;">End game</span>
+      </div>
+    </div>
+    <div class="qbar" id="qbar"></div>
+    <div class="scrollbody">
+      <div class="player-hd">
+        <div class="phav" id="ph-av"></div>
+        <div><div class="phname" id="ph-name"></div><div class="phsub" id="ph-sub"></div></div>
+        <div class="phbadge" id="ph-badge"></div>
+      </div>
+      <div class="dart-slots" id="dart-slots"></div>
+      <div class="board-wrap">
+        <svg id="board" viewBox="0 0 280 280" width="220" height="220" style="display:block;pointer-events:none;" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <div class="quick-row">
+        <div class="qbtn goal-btn" id="btn-goal"><div class="qbl g">Goal</div><div class="qbs" id="goal-sub"></div></div>
+        <div class="qbtn behind-btn" id="btn-behind"><div class="qbl b">Behind</div><div class="qbs" id="behind-sub"></div></div>
+        <div class="qbtn miss-btn" id="btn-miss"><div class="qbl m">Miss</div><div class="qbs">Any other · 0pts</div></div>
+      </div>
+      <div class="ring-row" id="ring-row">
+        <div class="rb dis" data-r="1"><div class="rbx">×1</div><div class="rbn">Single</div></div>
+        <div class="rb dis" data-r="2"><div class="rbx">×2</div><div class="rbn">Double</div></div>
+        <div class="rb dis" data-r="3"><div class="rbx">×3</div><div class="rbn">Triple</div></div>
+      </div>
+      <div class="pts-prev" id="pts-prev">Select goal, behind, or miss above</div>
+      <div class="sl">Scoreboard</div>
+      <div class="sb-table" id="sb-table"></div>
+      <div style="height:16px;"></div>
+    </div>
+  </div>
+
+  <!-- END GAME SCREEN -->
+  <div class="screen" id="scr-end">
+    <div class="sbar"><span class="stime" id="clock3">10:48</span><span class="sicons">●●●</span></div>
+    <div class="anav"><span class="alogo">Footy Darts</span></div>
+    <div class="scrollbody" id="end-scroll">
+      <div id="end-body"></div>
+      <div style="height:8px;"></div>
+    </div>
+    <div class="end-fixed">
+      <span id="play-again" style="display:block;width:100%;padding:14px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;background:#1A1A1A;color:#F5F5F5;text-align:center;">Play again</span>
+      <span id="back-home" style="display:block;width:100%;padding:14px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;background:#EDEDEA;color:#1A1A1A;border:1px solid #DDDDD8;text-align:center;">Back to home</span>
+    </div>
+  </div>
+
+  <!-- STATS SCREEN -->
+  <div class="screen" id="scr-stats">
+    <div class="sbar"><span class="stime" id="clock4">10:12</span><span class="sicons">●●●</span></div>
+    <div class="anav"><span class="alogo">Footy Darts</span></div>
+    <div class="scrollbody">
+      <div class="sl" style="margin-top:0;">Players</div>
+      <div class="player-chips" id="stat-chips"></div>
+      <div class="sl" style="margin-top:0;">Overview</div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="sc-lbl">Games played</div><div class="sc-val" id="st-games">—</div></div>
+        <div class="stat-card"><div class="sc-lbl">Win rate</div><div class="sc-val g" id="st-wr">—</div></div>
+        <div class="stat-card"><div class="sc-lbl">Total points</div><div class="sc-val" id="st-pts">—</div></div>
+        <div class="stat-card"><div class="sc-lbl">Points per game</div><div class="sc-val" id="st-ppg">—</div></div>
+      </div>
+      <div class="best-card"><div class="bc-lbl">Best single turn</div><div class="bc-val" id="st-best">—</div><div class="bc-sub" id="st-best-sub">—</div></div>
+      <div class="sl">Accuracy</div>
+      <div class="stat-card" style="margin-bottom:8px;">
+        <div class="bar-wrap"><div class="bar-lbl"><span>Goals</span><span id="st-gp">—</span></div><div class="bar-track"><div class="bar-fill" id="bar-g" style="background:#5A9E59;width:0%"></div></div></div>
+        <div class="bar-wrap"><div class="bar-lbl"><span>Behinds</span><span id="st-bp">—</span></div><div class="bar-track"><div class="bar-fill" id="bar-b" style="background:#A8D4A0;width:0%"></div></div></div>
+        <div class="bar-wrap"><div class="bar-lbl"><span>Misses</span><span id="st-mp">—</span></div><div class="bar-track"><div class="bar-fill" id="bar-m" style="background:#CCCCC6;width:0%"></div></div></div>
+      </div>
+      <div class="stat-grid" style="margin-bottom:8px;">
+        <div class="stat-card"><div class="sc-lbl">Total goals</div><div class="sc-val g" id="st-goals">—</div><div class="sc-sub" id="st-gpg">—</div></div>
+        <div class="stat-card"><div class="sc-lbl">Points per dart</div><div class="sc-val" id="st-ppd">—</div><div class="sc-sub">avg per throw</div></div>
+      </div>
+      <div class="sl">By quarter</div>
+      <div class="qb-section">
+        <div class="qb-row hd"><span>Quarter</span><span style="text-align:center;">Goals</span><span style="text-align:center;">Behinds</span><span style="text-align:center;">Pts</span></div>
+        <div class="qb-row"><span>Q1 <span class="qbsub">seg 20</span></span><span class="qbc" id="q1g">—</span><span class="qbc" id="q1b">—</span><span class="qbc" id="q1p">—</span></div>
+        <div class="qb-row"><span>Q2 <span class="qbsub">seg 6</span></span><span class="qbc" id="q2g">—</span><span class="qbc" id="q2b">—</span><span class="qbc" id="q2p">—</span></div>
+        <div class="qb-row"><span>Q3 <span class="qbsub">seg 3</span></span><span class="qbc" id="q3g">—</span><span class="qbc" id="q3b">—</span><span class="qbc" id="q3p">—</span></div>
+        <div class="qb-row"><span>Q4 <span class="qbsub">seg 11</span></span><span class="qbc" id="q4g">—</span><span class="qbc" id="q4b">—</span><span class="qbc" id="q4p">—</span></div>
+      </div>
+      <div style="height:8px;"></div>
+    </div>
+    <div class="stats-bottom">
+      <span id="back-from-stats" style="display:block;width:100%;padding:14px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;background:#EDEDEA;color:#1A1A1A;border:1px solid #DDDDD8;text-align:center;">Back to home</span>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+// ── Constants ──────────────────────────────────────────────────────────────
+const QUARTERS=[
+  {label:'Q1',seg:20,goal:[20],behind:[5,1]},
+  {label:'Q2',seg:6,goal:[6],behind:[13,10]},
+  {label:'Q3',seg:3,goal:[3],behind:[19,17]},
+  {label:'Q4',seg:11,goal:[11],behind:[8,14]}
+];
+const DEFAULT_PLAYERS=[
+  {id:'p0',name:'Jake K.',bg:'#DFF0DC',color:'#2D6630'},
+  {id:'p1',name:'Ryan L.',bg:'#FAE8E8',color:'#8A3030'},
+  {id:'p2',name:'Sara M.',bg:'#E8EEF8',color:'#2A4A8A'},
+  {id:'p3',name:'Tom W.',bg:'#F5F0E0',color:'#7A6020'},
+];
+const PALETTE=[
+  {bg:'#DFF0DC',color:'#2D6630'},{bg:'#FAE8E8',color:'#8A3030'},
+  {bg:'#E8EEF8',color:'#2A4A8A'},{bg:'#F5F0E0',color:'#7A6020'},
+  {bg:'#EDE8F8',color:'#5A2A8A'},{bg:'#F8EDE8',color:'#8A4A2A'},
+  {bg:'#E8F0F8',color:'#2A4A7A'},{bg:'#F0F8E8',color:'#3A6A2A'},
+];
+
+// ── State ──────────────────────────────────────────────────────────────────
+let allPlayers = JSON.parse(localStorage.getItem('fd-players') || 'null') || DEFAULT_PLAYERS.map(p=>({...p,initials:initials(p.name)}));
+let playerStats = JSON.parse(localStorage.getItem('fd-stats') || '{}');
+let selectedPlayers = [];
+let randomOrder = false;
+let game = {players:[],qIdx:0,pIdx:0,darts:[],scores:{}};
+let pendingZone = null;
+let statPlayerId = null;
+
+function savePlayers(){localStorage.setItem('fd-players',JSON.stringify(allPlayers));}
+function saveStats(){localStorage.setItem('fd-stats',JSON.stringify(playerStats));}
+
+function initials(name){
+  return name.trim().split(/\s+/).map(w=>w[0]||'').join('').toUpperCase().slice(0,2)||name.slice(0,2).toUpperCase();
+}
+
+// ── Clock ──────────────────────────────────────────────────────────────────
+function updateClock(){
+  const now=new Date();
+  const t=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+  ['clock','clock2','clock3','clock4'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=t;});
+}
+updateClock();setInterval(updateClock,10000);
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+// ── Screen navigation ──────────────────────────────────────────────────────
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('scr-'+id).classList.add('active');
+  if(id==='game')drawBoard();
+}
+
+// ── Avatar helper ──────────────────────────────────────────────────────────
+function av(p,size=30){
+  return`<div style="width:${size}px;height:${size}px;border-radius:50%;background:${p.bg};color:${p.color};display:flex;align-items:center;justify-content:center;font-size:${Math.round(size*0.33)}px;font-weight:700;flex-shrink:0;">${p.initials||initials(p.name)}</div>`;
+}
+
+function checkSVG(){
+  return`<svg width="11" height="9" viewBox="0 0 11 9" fill="none" xmlns="http://www.w3.org/2000/svg"><polyline points="1,4.5 4,7.5 10,1.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+// ── Setup screen ───────────────────────────────────────────────────────────
+function buildSetupList(){
+  const list=document.getElementById('setup-list');
+  list.innerHTML=allPlayers.map((p,i)=>{
+    const isSel=selectedPlayers.includes(p.id);
+    const ord=isSel?`<span class="pl-ord">${selectedPlayers.indexOf(p.id)+1}</span>`:`<span class="pl-ord" style="visibility:hidden;">1</span>`;
+    const chk=isSel?`<div class="pl-check on">${checkSVG()}</div>`:`<div class="pl-check"></div>`;
+    return`<div class="pl-row${isSel?' sel':''}" data-id="${p.id}">${av(p,30)}<span class="pl-name">${p.name}</span>${ord}${chk}</div>`;
+  }).join('');
+  list.querySelectorAll('.pl-row').forEach(row=>{
+    row.addEventListener('click',()=>{
+      const id=row.dataset.id;
+      const idx=selectedPlayers.indexOf(id);
+      if(idx>=0)selectedPlayers.splice(idx,1);else selectedPlayers.push(id);
+      buildSetupList();updateStartBar();
+    });
+  });
+}
+
+function updateStartBar(){
+  const n=selectedPlayers.length;
+  const bar=document.getElementById('start-bar'),lbl=document.getElementById('start-label'),sub=document.getElementById('start-sub'),arr=document.getElementById('start-arr');
+  if(n>=1){bar.classList.remove('off');lbl.classList.remove('off');sub.classList.remove('off');sub.textContent=n===1?'1 player selected':`${n} players selected`;arr.style.color='#666';}
+  else{bar.classList.add('off');lbl.classList.add('off');sub.classList.add('off');sub.textContent='Select at least 1 player';arr.style.color='#BBBBBA';}
+}
+
+// Add player flow
+document.getElementById('add-player-btn').addEventListener('click',()=>{
+  document.getElementById('new-player-input').value='';
+  document.getElementById('add-modal').classList.remove('hidden');
+  setTimeout(()=>document.getElementById('new-player-input').focus(),300);
+});
+document.getElementById('add-cancel').addEventListener('click',()=>document.getElementById('add-modal').classList.add('hidden'));
+document.getElementById('add-confirm').addEventListener('click',addPlayer);
+document.getElementById('new-player-input').addEventListener('keydown',e=>{if(e.key==='Enter')addPlayer();});
+function addPlayer(){
+  const name=document.getElementById('new-player-input').value.trim();
+  if(!name){showToast('Enter a name');return;}
+  const pal=PALETTE[allPlayers.length%PALETTE.length];
+  const p={id:'p'+Date.now(),name,initials:initials(name),...pal};
+  allPlayers.push(p);savePlayers();
+  document.getElementById('add-modal').classList.add('hidden');
+  buildSetupList();
+}
+
+document.getElementById('tog-fixed').addEventListener('click',()=>{randomOrder=false;document.getElementById('tog-fixed').classList.add('on');document.getElementById('tog-random').classList.remove('on');});
+document.getElementById('tog-random').addEventListener('click',()=>{randomOrder=true;document.getElementById('tog-random').classList.add('on');document.getElementById('tog-fixed').classList.remove('on');});
+document.getElementById('rules-btn').addEventListener('click',()=>document.getElementById('rules-modal').classList.remove('hidden'));
+document.getElementById('rules-close').addEventListener('click',()=>document.getElementById('rules-modal').classList.add('hidden'));
+document.getElementById('rules-modal').addEventListener('click',e=>{if(e.target===document.getElementById('rules-modal'))document.getElementById('rules-modal').classList.add('hidden');});
+document.getElementById('add-modal').addEventListener('click',e=>{if(e.target===document.getElementById('add-modal'))document.getElementById('add-modal').classList.add('hidden');});
+document.getElementById('goto-stats').addEventListener('click',()=>{statPlayerId=allPlayers[0]?.id;buildStatChips();renderStats();showScreen('stats');});
+document.getElementById('back-from-stats').addEventListener('click',()=>showScreen('setup'));
+document.getElementById('start-bar').addEventListener('click',()=>{if(selectedPlayers.length>=1)startGame();});
+document.getElementById('play-again').addEventListener('click',()=>startGame());
+document.getElementById('back-home').addEventListener('click',()=>{selectedPlayers=[];buildSetupList();updateStartBar();showScreen('setup');});
+
+// ── Game start ─────────────────────────────────────────────────────────────
+function startGame(){
+  let players=selectedPlayers.map(id=>allPlayers.find(p=>p.id===id)).filter(Boolean);
+  if(randomOrder)players=players.sort(()=>Math.random()-0.5);
+  game.players=players;
+  game.scores={};
+  game.players.forEach(p=>{game.scores[p.id]=Array(4).fill(0);});
+  game.qIdx=0;game.pIdx=0;game.darts=[];pendingZone=null;
+  showScreen('game');renderGame();
+}
+
+// ── Dartboard ──────────────────────────────────────────────────────────────
+const SEGS=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+const CX=140,CY=140,BGC='#F8F8F6';
+const R={dblO:122,dblI:115,triO:93,triI:85,bull:16,dbull:7,num:134};
+
+function drawBoard(){
+  const svg=document.getElementById('board');if(!svg)return;
+  const q=QUARTERS[game.qIdx],gS=q.goal,bS=q.behind,n=SEGS.length,sl=360/n;
+  const rad=d=>d*Math.PI/180;
+  const pt=(r,a)=>[CX+r*Math.sin(rad(a)),CY-r*Math.cos(rad(a))];
+  const ap=(r1,r2,a1,a2)=>{const[x1,y1]=pt(r1,a1),[x2,y2]=pt(r2,a1),[x3,y3]=pt(r2,a2),[x4,y4]=pt(r1,a2);return`M${x1},${y1} A${r1},${r1} 0 0,1 ${x4},${y4} L${x3},${y3} A${r2},${r2} 0 0,0 ${x2},${y2} Z`;};
+  let h=`<circle cx="${CX}" cy="${CY}" r="${R.dblO}" fill="#D4D4CE"/>`;
+  SEGS.forEach((seg,i)=>{
+    const a1=i*sl-sl/2,a2=a1+sl;
+    const ig=gS.includes(seg),ib=bS.includes(seg);
+    const sc=ig?'#7BBF7A':ib?'#A8D4A0':'#D4D4CE';
+    const dk=ig?'#559954':ib?'#7FB878':'#C0C0BA';
+    h+=`<path d="${ap(R.bull,R.triI,a1,a2)}" fill="${sc}" stroke="${BGC}" stroke-width="1.4"/>`;
+    h+=`<path d="${ap(R.triI,R.triO,a1,a2)}" fill="${dk}" stroke="${BGC}" stroke-width="1.4"/>`;
+    h+=`<path d="${ap(R.triO,R.dblI,a1,a2)}" fill="${sc}" stroke="${BGC}" stroke-width="1.4"/>`;
+    h+=`<path d="${ap(R.dblI,R.dblO,a1,a2)}" fill="${dk}" stroke="${BGC}" stroke-width="1.4"/>`;
+  });
+  h+=`<circle cx="${CX}" cy="${CY}" r="${R.bull}" fill="#C0C0BA" stroke="${BGC}" stroke-width="1.2"/>`;
+  h+=`<circle cx="${CX}" cy="${CY}" r="${R.dbull}" fill="#7BBF7A" stroke="${BGC}" stroke-width="1"/>`;
+  SEGS.forEach((seg,i)=>{
+    const midA=i*sl-90,lx=CX+R.num*Math.cos(rad(midA)),ly=CY+R.num*Math.sin(rad(midA));
+    const ig=gS.includes(seg),ib=bS.includes(seg);
+    h+=`<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="central" font-size="11" fill="${ig?'#1A5C1C':ib?'#2A6830':'#666'}" font-weight="${ig||ib?'700':'400'}" font-family="-apple-system,sans-serif">${seg}</text>`;
+  });
+  svg.innerHTML=h;
+}
+
+// ── In-game rendering ──────────────────────────────────────────────────────
+function renderGame(){
+  const q=QUARTERS[game.qIdx],p=game.players[game.pIdx];
+  document.getElementById('qbar').innerHTML=QUARTERS.map((qq,i)=>
+    `<div class="qpip${i<game.qIdx?' done':i===game.qIdx?' cur':''}"><span class="qn">${qq.label}${i<game.qIdx?' ✓':''}</span><span class="qs">Seg ${qq.seg}</span></div>`).join('');
+  const phAv=document.getElementById('ph-av');
+  phAv.style.background=p.bg;phAv.style.color=p.color;phAv.textContent=p.initials||initials(p.name);
+  document.getElementById('ph-name').textContent=p.name;
+  document.getElementById('ph-sub').textContent=`${q.label} · goal seg ${q.seg} · behinds ${q.behind.join(', ')}`;
+  document.getElementById('goal-sub').textContent=`Seg ${q.seg} · 6pts`;
+  document.getElementById('behind-sub').textContent=`Segs ${q.behind.join(', ')} · 1pt`;
+  pendingZone=null;drawBoard();renderSlots();updateRingButtons();renderScoreboard();
+}
+
+function renderSlots(){
+  const dn=game.darts.length;
+  document.getElementById('ph-badge').textContent=`Dart ${Math.min(dn+1,3)} of 3`;
+  document.getElementById('dart-slots').innerHTML=[0,1,2].map(i=>{
+    const d=game.darts[i];
+    if(d){
+      const lbl=d.zone==='goal'?'Goal':d.zone==='behind'?'Behind':'Miss';
+      const base=d.zone==='goal'?6:d.zone==='behind'?1:0;
+      const pts=base*d.ring;
+      const rl=d.ring===3?'Triple':d.ring===2?'Double':'Single';
+      return`<div class="ds ${d.zone}"><div class="dsn">Dart ${i+1}</div><div class="dsr">${lbl}</div><div class="dsp">${d.zone==='miss'?'0 pts':`${rl} · ${pts}pts`}</div></div>`;
+    }
+    if(i===dn)return`<div class="ds active"><div class="dsn">Dart ${i+1}</div><div class="dsr" style="color:#CCC;">—</div><div class="dsp">&nbsp;</div></div>`;
+    return`<div class="ds empty"><div class="dsn">Dart ${i+1}</div><div class="dsr" style="color:#DDD;">—</div><div class="dsp">&nbsp;</div></div>`;
+  }).join('');
+}
+
+function updateRingButtons(){
+  const hp=pendingZone!==null,im=pendingZone==='miss';
+  const prev=document.getElementById('pts-prev');
+  document.querySelectorAll('.qbtn').forEach(b=>b.classList.remove('sel'));
+  if(pendingZone==='goal')document.getElementById('btn-goal').classList.add('sel');
+  else if(pendingZone==='behind')document.getElementById('btn-behind').classList.add('sel');
+  else if(pendingZone==='miss')document.getElementById('btn-miss').classList.add('sel');
+  document.getElementById('ring-row').querySelectorAll('.rb').forEach(b=>{
+    b.classList.remove('sel','dis');
+    b.querySelector('.rbx').classList.remove('sel');
+    b.querySelector('.rbn').classList.remove('sel');
+    if(!hp||im)b.classList.add('dis');
+  });
+  if(!hp)prev.innerHTML='Select goal, behind, or miss above&nbsp;';
+  else if(im)prev.innerHTML='Miss — <b>0 pts</b> · tap again to confirm';
+  else prev.innerHTML=`${pendingZone==='goal'?'Goal':'Behind'} selected · tap ×1, ×2 or ×3`;
+}
+
+function recordDart(zone,ring){
+  game.darts.push({zone,ring});pendingZone=null;
+  document.querySelectorAll('.qbtn').forEach(b=>b.classList.remove('sel'));
+  renderSlots();updateRingButtons();renderScoreboard();
+  if(game.darts.length>=3)setTimeout(()=>commitTurn(),450);
+}
+
+document.getElementById('btn-goal').addEventListener('click',()=>{if(game.darts.length>=3)return;pendingZone='goal';updateRingButtons();});
+document.getElementById('btn-behind').addEventListener('click',()=>{if(game.darts.length>=3)return;pendingZone='behind';updateRingButtons();});
+document.getElementById('btn-miss').addEventListener('click',()=>{
+  if(game.darts.length>=3)return;
+  if(pendingZone==='miss')recordDart('miss',1);
+  else{pendingZone='miss';updateRingButtons();}
+});
+document.getElementById('ring-row').querySelectorAll('.rb').forEach(b=>b.addEventListener('click',()=>{
+  if(!pendingZone||pendingZone==='miss'||game.darts.length>=3)return;
+  recordDart(pendingZone,parseInt(b.dataset.r));
+}));
+document.getElementById('undo-btn').addEventListener('click',()=>{
+  if(game.darts.length===0)return;
+  game.darts.pop();pendingZone=null;
+  renderSlots();updateRingButtons();renderScoreboard();
+});
+document.getElementById('endgame-btn').addEventListener('click',()=>endGame());
+
+function calcTurnPts(darts){return darts.reduce((s,d)=>s+(d.zone==='goal'?6:d.zone==='behind'?1:0)*d.ring,0);}
+
+function commitTurn(){
+  const p=game.players[game.pIdx];
+  const pts=calcTurnPts(game.darts);
+  game.scores[p.id][game.qIdx]+=pts;
+  // Track best turn
+  if(!playerStats[p.id])playerStats[p.id]={games:0,wins:0,totalPts:0,bestTurn:0,bestTurnNote:'',goals:0,behinds:0,misses:0,q:[{g:0,b:0,p:0},{g:0,b:0,p:0},{g:0,b:0,p:0},{g:0,b:0,p:0}]};
+  const goals=game.darts.filter(d=>d.zone==='goal').length;
+  const behinds=game.darts.filter(d=>d.zone==='behind').length;
+  const misses=game.darts.filter(d=>d.zone==='miss').length;
+  const qi=game.qIdx;
+  playerStats[p.id].goals+=goals;
+  playerStats[p.id].behinds+=behinds;
+  playerStats[p.id].misses+=misses;
+  playerStats[p.id].q[qi].g+=goals;
+  playerStats[p.id].q[qi].b+=behinds;
+  playerStats[p.id].q[qi].p+=pts;
+  if(pts>playerStats[p.id].bestTurn){
+    playerStats[p.id].bestTurn=pts;
+    const rl=goals===3?'Triple goal':goals===2?'Double goal':goals===1?'Goal':'Behind';
+    playerStats[p.id].bestTurnNote=`${rl} · ${QUARTERS[qi].label}`;
+  }
+  game.darts=[];pendingZone=null;game.pIdx++;
+  if(game.pIdx>=game.players.length){game.pIdx=0;game.qIdx++;}
+  if(game.qIdx>=4){endGame();return;}
+  renderGame();
+}
+
+function renderScoreboard(){
+  const cc=game.qIdx+1,cf='minmax(0,2fr) '+Array(cc).fill('minmax(0,1fr)').join(' ')+' minmax(0,1fr)';
+  const hd='<span>Player</span>'+Array(cc).fill(0).map((_,i)=>`<span style="text-align:center;">${QUARTERS[i].label}</span>`).join('')+'<span style="text-align:center;">Total</span>';
+  const rows=game.players.map((p,pi)=>{
+    const qc=Array(cc).fill(0).map((_,i)=>i<game.qIdx?`<span class="sbc">${game.scores[p.id][i]}</span>`:`<span class="sbdim">—</span>`).join('');
+    return`<div class="sb-row${pi===game.pIdx?' cur':''}" style="grid-template-columns:${cf};"><span style="display:flex;align-items:center;gap:5px;font-size:11px;">${av(p,18)}${p.name.split(' ')[0]}</span>${qc}<span class="sbc">${game.scores[p.id].reduce((a,b)=>a+b,0)}</span></div>`;
+  }).join('');
+  document.getElementById('sb-table').innerHTML=`<div class="sb-row hd" style="grid-template-columns:${cf};">${hd}</div>${rows}`;
+}
+
+// ── End game ───────────────────────────────────────────────────────────────
+function endGame(){
+  showScreen('end');
+  const totals=game.players.map(p=>({p,total:game.scores[p.id].reduce((a,b)=>a+b,0)})).sort((a,b)=>b.total-a.total);
+  const winner=totals[0];
+
+  // Record win/game stats
+  game.players.forEach(p=>{
+    if(!playerStats[p.id])playerStats[p.id]={games:0,wins:0,totalPts:0,bestTurn:0,bestTurnNote:'',goals:0,behinds:0,misses:0,q:[{g:0,b:0,p:0},{g:0,b:0,p:0},{g:0,b:0,p:0},{g:0,b:0,p:0}]};
+    playerStats[p.id].games++;
+    playerStats[p.id].totalPts+=game.scores[p.id].reduce((a,b)=>a+b,0);
+  });
+  playerStats[winner.p.id].wins++;
+  saveStats();
+
+  let html=`<div class="winner-banner"><div class="wb-lbl">${game.players.length===1?'Final score':'Winner'}</div><div class="wb-name">${winner.p.name}</div><div class="wb-score">${winner.total} pts${game.players.length>1?' · '+totals[1].p.name+' was 2nd with '+totals[1].total+' pts':''}</div></div>`;
+  if(game.players.length>1){
+    html+=`<div class="sl" style="margin-top:0;">Final scores</div><div class="podium">${totals.map((t,i)=>`<div class="pod${i===0?' p1':''}"><div class="pod-rank${i===0?' r1':''}">${i+1}</div>${av(t.p,26)}<span class="pod-name">${t.p.name}</span><span class="pod-pts${i===0?' r1':''}">${t.total} pts</span></div>`).join('')}</div>`;
+  }
+  const dq=Math.min(game.qIdx+1,4);
+  if(dq>0){
+    const cf=game.players.length>1?'minmax(0,1.4fr) '+game.players.map(()=>'minmax(0,1fr)').join(' '):'1fr 1fr';
+    html+=`<div class="sl">Quarter breakdown</div><div class="qs-table">
+      <div class="qs-row hd" style="grid-template-columns:${cf};"><span>Quarter</span>${game.players.length>1?game.players.map(p=>`<span style="text-align:center;">${initials(p.name)}</span>`).join(''):'<span style="text-align:center;">Points</span>'}</div>
+      ${QUARTERS.slice(0,dq).map((q,qi)=>{
+        const qp=game.players.map(p=>game.scores[p.id][qi]);
+        const mx=Math.max(...qp);
+        return`<div class="qs-row" style="grid-template-columns:${cf};"><span style="font-size:10px;color:#888;">${q.label} · seg ${q.seg}</span>${game.players.length>1?game.players.map((p,pi)=>`<span class="${qp[pi]===mx&&mx>0?'qsw':'qsc'}">${qp[pi]}</span>`).join(''):`<span class="qsc">${qp[0]}</span>`}</div>`;
+      }).join('')}
+    </div>`;
+  }
+  document.getElementById('end-body').innerHTML=html;
+  document.getElementById('end-scroll').scrollTop=0;
+}
+
+// ── Stats screen ───────────────────────────────────────────────────────────
+function buildStatChips(){
+  const chips=document.getElementById('stat-chips');
+  chips.innerHTML=allPlayers.map(p=>`
+    <div class="pchip" data-id="${p.id}">
+      <div class="pchip-av${p.id===statPlayerId?' on':''}" style="background:${p.bg};color:${p.color};">${p.initials||initials(p.name)}</div>
+      <div class="pchip-name${p.id===statPlayerId?' on':''}">${p.name.split(' ')[0]}</div>
+    </div>`).join('');
+  chips.querySelectorAll('.pchip').forEach(c=>c.addEventListener('click',()=>{statPlayerId=c.dataset.id;buildStatChips();renderStats();}));
+}
+
+function renderStats(){
+  const p=allPlayers.find(p=>p.id===statPlayerId);if(!p)return;
+  const s=playerStats[p.id];
+  if(!s||s.games===0){
+    ['st-games','st-wr','st-pts','st-ppg','st-best','st-best-sub','st-goals','st-gpg','st-ppd','st-gp','st-bp','st-mp'].forEach(id=>document.getElementById(id).textContent='—');
+    ['bar-g','bar-b','bar-m'].forEach(id=>document.getElementById(id).style.width='0%');
+    ['q1g','q1b','q1p','q2g','q2b','q2p','q3g','q3b','q3p','q4g','q4b','q4p'].forEach(id=>document.getElementById(id).textContent='—');
+    return;
+  }
+  const total=s.goals+s.behinds+s.misses||1;
+  const gp=Math.round(s.goals/total*100),bp=Math.round(s.behinds/total*100),mp=Math.round(s.misses/total*100);
+  const totalDarts=(s.games||1)*12;
+  document.getElementById('st-games').textContent=s.games;
+  document.getElementById('st-wr').textContent=Math.round((s.wins||0)/s.games*100)+'%';
+  document.getElementById('st-pts').textContent=s.totalPts;
+  document.getElementById('st-ppg').textContent=Math.round(s.totalPts/s.games);
+  document.getElementById('st-best').textContent=(s.bestTurn||0)+' pts';
+  document.getElementById('st-best-sub').textContent=s.bestTurnNote||'—';
+  document.getElementById('st-goals').textContent=s.goals;
+  document.getElementById('st-gpg').textContent=(s.goals/s.games).toFixed(1)+' per game';
+  document.getElementById('st-ppd').textContent=(s.totalPts/totalDarts).toFixed(2);
+  document.getElementById('st-gp').textContent=gp+'%';
+  document.getElementById('st-bp').textContent=bp+'%';
+  document.getElementById('st-mp').textContent=mp+'%';
+  document.getElementById('bar-g').style.width=gp+'%';
+  document.getElementById('bar-b').style.width=bp+'%';
+  document.getElementById('bar-m').style.width=mp+'%';
+  ['q1','q2','q3','q4'].forEach((q,i)=>{
+    document.getElementById(q+'g').textContent=s.q[i].g;
+    document.getElementById(q+'b').textContent=s.q[i].b;
+    document.getElementById(q+'p').textContent=s.q[i].p;
+  });
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+buildSetupList();
+updateStartBar();
+
+// ── Service Worker ─────────────────────────────────────────────────────────
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('service-worker.js')
+      .then(()=>console.log('SW registered'))
+      .catch(e=>console.log('SW error',e));
+  });
+}
+</script>
+</body>
+</html>
